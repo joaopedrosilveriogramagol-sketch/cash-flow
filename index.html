@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<meta name="theme-color" content="#0a0f1e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href='data:application/manifest+json,{"name":"Cash Flow","short_name":"CashFlow","start_url":".","display":"standalone","background_color":"#0a0f1e","theme_color":"#10b981"}'>
 <title>Cash Flow Executive</title>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -54,9 +58,9 @@
 <button type="button" onclick="mudarAba('analise');criarRipple(event)" id="btnTab-analise" class="tab-btn btn-press px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 bg-white/5 text-slate-300 hover:bg-white/10 border border-white/5 shrink-0 cursor-pointer"><i class="fa-solid fa-brain"></i> Análise</button>
 </div>
 <button type="button" id="btnAdminPainel" onclick="abrirModalAdmin();criarRipple(event)" class="hidden px-3 py-1.5 btn-press rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-500/30 flex items-center gap-1.5 shrink-0"><i class="fa-solid fa-shield-halved"></i> Admin</button>
-<input type="search" id="buscaGlobal" autocomplete="off" value="" oninput="agendarRenderizacao()" placeholder="🔍 Buscar..." class="input-dark campo-interativo bg-[#0a0f1e] border border-white/10 rounded-full px-3 py-1.5 text-xs w-28 sm:w-32 outline-none shrink-0">
+<input type="search" id="buscaGlobal" autocomplete="off" value="" oninput="renderizarRenda();renderizarTopicos()" placeholder="🔍 Buscar..." class="input-dark campo-interativo bg-[#0a0f1e] border border-white/10 rounded-full px-3 py-1.5 text-xs w-28 sm:w-32 outline-none shrink-0">
 <button type="button" onclick="abrirCommandPalette()" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-[11px] font-bold text-slate-300 shrink-0 cursor-pointer" title="Atalho Executivo (Ctrl+K)"><i class="fa-solid fa-bolt text-amber-400"></i><span>Ctrl+K</span></button>
-<select id="filtroPago" autocomplete="off" onchange="renderizarTudo(true)" class="input-dark campo-interativo bg-[#0a0f1e] border border-white/10 rounded-full px-2.5 py-1.5 text-xs shrink-0"><option value="todos">Todos</option><option value="naopago">Pendentes</option><option value="pago">Pagos</option></select>
+<select id="filtroPago" autocomplete="off" onchange="renderizarTopicos()" class="input-dark campo-interativo bg-[#0a0f1e] border border-white/10 rounded-full px-2.5 py-1.5 text-xs shrink-0"><option value="todos">Todos</option><option value="naopago">Pendentes</option><option value="pago">Pagos</option></select>
 <div class="hidden md:flex items-center gap-1 shrink-0">
 <button type="button" onclick="mudarMesGlobal(-1);criarRipple(event)" class="w-7 h-7 rounded-full btn-press bg-white/5 hover:bg-white/10 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-[10px]"></i></button>
 <input type="month" id="globalDate" autocomplete="off" onchange="sincronizarDataGlobal(this.value)" class="bg-transparent text-xs font-bold campo-interativo border border-white/10 rounded-full px-2.5 py-1">
@@ -114,10 +118,8 @@
 </div>
 
 <div class="xl:col-span-8 2xl:col-span-9 space-y-4 sm:space-y-5">
-<!-- 1. KPIS -->
 <div id="painelKpisGeral" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
 
-<!-- 2. GASTO DIÁRIO & RITMO -->
 <div class="card-dark rounded-[20px] p-4 sm:p-5 border-emerald-500/30 bg-gradient-to-br from-[#111c2c] to-[#0d1524] shadow-xl">
 <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
 <div>
@@ -150,7 +152,6 @@
 </div>
 </div>
 
-<!-- 3. GRÁFICOS -->
 <div class="card-dark rounded-[22px] p-4 sm:p-5 border-white/10 bg-[#0e1628]">
 <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2.5 border-b border-white/10">
 <div>
@@ -181,7 +182,6 @@
 </div>
 </div>
 
-<!-- 4. TÓPICOS DE GASTOS -->
 <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
 <div>
 <h2 class="text-[12px] font-bold tracking-widest uppercase"><i class="fa-solid fa-layer-group text-emerald-400 mr-2"></i>Tópicos de Gastos & Orçamento (Budget Cap)</h2>
@@ -212,7 +212,6 @@
 </div>
 </div>
 
-<!-- META DE INVESTIMENTO -->
 <div class="card-dark rounded-[20px] p-4 sm:p-5 mb-6 border-emerald-500/30 bg-[#0d1b2a]">
 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
 <div class="md:col-span-5">
@@ -226,7 +225,6 @@
 </div>
 </div>
 
-<!-- ACCORDION EXECUTIVO: ALOCAÇÃO ESTRATÉGICA & REBALANCEAMENTO -->
 <div class="card-dark rounded-2xl mb-6 border-cyan-500/30 bg-[#12141c] overflow-hidden">
 <div onclick="toggleAccordionInv('accAlocacao','iconeAccAlocacao','txtAccAlocacao',false)" class="p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 cursor-pointer select-none hover:bg-white/[0.03] transition-colors">
 <div class="flex items-center gap-3">
@@ -252,7 +250,6 @@
 </div>
 </div>
 
-<!-- ACCORDION 1: CAIXINHA & RENDA DE BANCOS -->
 <div class="card-dark rounded-2xl mb-6 border-amber-500/30 bg-[#12141c] overflow-hidden">
 <div onclick="toggleAccordionInv('accCaixinha','iconeAccCaixinha','txtAccCaixinha',true)" class="p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 cursor-pointer select-none hover:bg-white/[0.03] transition-colors">
 <div class="flex items-center gap-3">
@@ -297,7 +294,7 @@
 <input type="hidden" id="inputValorInvestido" value="0"><input type="hidden" id="inputValorLucrado" value="0">
 <div class="card-dark rounded-2xl p-4 h-[300px] sm:h-[340px] flex flex-col border border-white/10 bg-[#0a0f1e]">
 <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-<h4 class="text-[11px] font-bold uppercase tracking-widest text-amber-300"><i class="fa-solid fa-chart-line mr-1"></i> Gráfico de Linha: Dividendo Diário x Valor Aportado (30 dias úteis)</h4>
+<h4 class="text-[11px] font-bold uppercase tracking-widest text-amber-300"><i class="fa-solid fa-chart-line mr-1"></i> Gráfico de Linha: Dividendo Diário x Valor Aportado (até 30 dias)</h4>
 <div class="flex items-center gap-2">
 <span id="lblResumoCaixinha" class="text-[10px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono font-bold">+R$ 0,00 / dia</span>
 <span id="lblResumoCaixinhaMes" class="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">+R$ 0,00 / mês</span>
@@ -306,7 +303,6 @@
 <div class="flex-1 relative min-h-[220px]"><canvas id="chartCaixinhaComparativo"></canvas></div>
 </div>
 
-<!-- SIMULADOR DE PROJEÇÃO ACOPLADO -->
 <div class="bg-[#0a0f1e] p-4 sm:p-5 rounded-2xl border border-amber-500/25">
 <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
 <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-amber-300 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> Simulador de Projeção & Juros Compostos (CDI Bancos)</h4>
@@ -328,7 +324,6 @@
 </div>
 </div>
 
-<!-- ACCORDION 2: FUNDOS & INVESTIMENTOS NÃO BANCÁRIOS + PREÇO MÉDIO E YOC -->
 <div class="card-dark rounded-2xl border-indigo-500/30 bg-[#12141c] overflow-hidden">
 <div onclick="toggleAccordionInv('accFundos','iconeAccFundos','txtAccFundos',false)" class="p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 cursor-pointer select-none hover:bg-white/[0.03] transition-colors">
 <div class="flex items-center gap-3">
@@ -426,7 +421,7 @@
 <div class="max-h-[360px] overflow-y-auto">
 <table class="w-full text-left border-collapse text-xs">
 <thead class="bg-[#101828] sticky top-0 z-10 text-[10px] uppercase tracking-wider text-slate-400 border-b border-white/10">
-<tr><th class="py-2.5 px-3">Ano</th><th class="py-2.5 px-3">Mês</th><th class="py-2.5 px-3">Aporte</th><th class="py-2.5 px-3">Qtd. de Cotas</th><th class="py-2.5 px-3">Valor da Cota (Acum.)</th><th class="py-2.5 px-3 text-right">Rendimento / Mês</th></tr>
+<tr><th class="py-2.5 px-3">Ano</th><th class="py-2.5 px-3">Mês</th><th class="py-2.5 px-3">Aporte</th><th class="py-2.5 px-3">Qtd. de Cotas</th><th class="py-2.5 px-3">Patrimônio Acum.</th><th class="py-2.5 px-3 text-right">Rendimento / Mês</th></tr>
 </thead>
 <tbody id="tabela360MesesFundo" class="divide-y divide-white/5 valor-mono text-[11px]"></tbody>
 </table>
@@ -535,7 +530,7 @@
 </div>
 
 <!-- MODAIS -->
-<div id="modalInvestirSaldo" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print">
+<div id="modalInvestirSaldo" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalInvestirSaldo()">
 <div class="card-dark rounded-[24px] w-full max-w-sm p-6 shadow-2xl border-emerald-500/30">
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-sm uppercase tracking-wider text-emerald-300"><i class="fa-solid fa-paper-plane mr-1"></i> Investir Saldo Livre</h3><button type="button" onclick="fecharModalInvestirSaldo()" class="w-8 h-8 rounded-full bg-white/5">✕</button></div>
 <div class="space-y-3">
@@ -547,7 +542,7 @@
 </div>
 </div>
 
-<div id="modalAdmin" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print">
+<div id="modalAdmin" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalAdmin()">
 <div class="card-dark rounded-[24px] w-full max-w-lg p-6 border-amber-500/40">
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-sm uppercase tracking-wider text-amber-300"><i class="fa-solid fa-shield-halved"></i> Painel Admin</h3><button type="button" onclick="fecharModalAdmin()" class="w-8 h-8 rounded-full bg-white/5">✕</button></div>
 <div class="bg-black/30 p-4 rounded-xl border border-white/5 text-xs text-slate-300 space-y-2"><p>⚡ Autenticado</p><p>🔐 Supabase Sincronizado</p></div>
@@ -555,7 +550,7 @@
 </div>
 </div>
 
-<div id="modalPrazo" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print">
+<div id="modalPrazo" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalPrazo()">
 <div class="card-dark rounded-[20px] w-full max-w-md p-6">
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-sm">Configurar Prazo, Parcelas & Tópico</h3><button type="button" onclick="fecharModalPrazo()" class="w-8 h-8 rounded-full bg-white/5">✕</button></div>
 <div class="space-y-3">
@@ -571,9 +566,9 @@
 </div>
 </div>
 
-<div id="modalTopico" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print"><div class="card-dark rounded-[20px] w-full max-w-sm p-6"><h3 class="font-bold mb-4">Novo Tópico</h3><div class="space-y-3"><input id="inputNovoTopico" placeholder="Título (Ex: Moradia, Lazer)" onkeydown="if(event.key==='Enter')confirmarNovoTopico()" class="input-dark campo-interativo w-full bg-[#0a0f1e] border border-white/10 rounded-xl px-4 py-3 text-xs font-bold"><input id="inputTetoNovoTopico" type="number" placeholder="Teto Máximo Mensal R$ (Opcional)" class="input-dark campo-interativo valor-mono w-full bg-[#0a0f1e] border border-white/10 rounded-xl px-4 py-3 text-xs font-bold"></div><div class="flex gap-2 mt-4"><button type="button" onclick="fecharModalTopico()" class="flex-1 py-3 rounded-xl bg-white/5 border text-xs">Cancelar</button><button type="button" onclick="confirmarNovoTopico();criarRipple(event)" class="flex-1 py-3 rounded-xl bg-indigo-500 text-white font-bold text-xs">Criar</button></div></div></div>
+<div id="modalTopico" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalTopico()"><div class="card-dark rounded-[20px] w-full max-w-sm p-6"><h3 class="font-bold mb-4">Novo Tópico</h3><div class="space-y-3"><input id="inputNovoTopico" placeholder="Título (Ex: Moradia, Lazer)" onkeydown="if(event.key==='Enter')confirmarNovoTopico()" class="input-dark campo-interativo w-full bg-[#0a0f1e] border border-white/10 rounded-xl px-4 py-3 text-xs font-bold"><input id="inputTetoNovoTopico" type="number" placeholder="Teto Máximo Mensal R$ (Opcional)" class="input-dark campo-interativo valor-mono w-full bg-[#0a0f1e] border border-white/10 rounded-xl px-4 py-3 text-xs font-bold"></div><div class="flex gap-2 mt-4"><button type="button" onclick="fecharModalTopico()" class="flex-1 py-3 rounded-xl bg-white/5 border text-xs">Cancelar</button><button type="button" onclick="confirmarNovoTopico();criarRipple(event)" class="flex-1 py-3 rounded-xl bg-indigo-500 text-white font-bold text-xs">Criar</button></div></div></div>
 
-<div id="modalQuickExpense" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print">
+<div id="modalQuickExpense" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalQuickExpense()">
 <div class="card-dark rounded-[24px] w-full max-w-sm p-6 shadow-2xl border-emerald-500/30">
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-sm uppercase tracking-wider text-emerald-300"><i class="fa-solid fa-bolt"></i> Gasto Rápido</h3><button type="button" onclick="fecharModalQuickExpense()" class="w-8 h-8 rounded-full bg-white/5">✕</button></div>
 <div class="space-y-3">
@@ -586,7 +581,7 @@
 </div>
 </div>
 
-<div id="modalConquista" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print">
+<div id="modalConquista" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 no-print" onclick="if(event.target===this)fecharModalConquista()">
 <div class="card-dark rounded-[24px] w-full max-w-sm p-6 shadow-2xl border-emerald-500/30">
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-sm uppercase tracking-wider text-emerald-300"><i class="fa-solid fa-trophy"></i> Nova Conquista</h3><button type="button" onclick="fecharModalConquista()" class="w-8 h-8 rounded-full bg-white/5">✕</button></div>
 <div class="space-y-3"><div><label class="text-[10px] uppercase text-slate-400 block mb-1">Descreva sua vitória</label><textarea id="inputTextoConquista" placeholder="Vitória..." class="input-dark campo-interativo w-full bg-[#0a0f1e] border border-white/10 rounded-xl p-3 text-xs h-24 resize-none"></textarea></div></div>
