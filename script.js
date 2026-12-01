@@ -57,15 +57,62 @@ if(dd&&!dd.contains(e.target)&&e.target!==inp)dd.classList.add('hidden');
 const menuCfg=document.getElementById('menuConfigHeader');
 if(menuCfg&&!menuCfg.contains(e.target))menuCfg.classList.add('hidden');
 });
-window.addEventListener('focus',async()=>{if(usuarioAtual&&!carregandoInicial&&!timerSalvarNuvem){await carregarDoSupabase();preencherCamposInterface();renderizarTudo(true);}});
+window.addEventListener('focus',async()=>{if(usuarioAtual&&!carregandoInicial&&!autenticadoEmAndamento&&!timerSalvarNuvem){carregandoInicial=true;try{await carregarDoSupabase();preencherCamposInterface();renderizarTudo(true);}finally{carregandoInicial=false;}}});
+carregandoInicial=true;
+try{
 const{data:{session}}=await dbSupabase.auth.getSession();
-if(session&&session.user){usuarioAtual=session.user;await entrarNoApp();}else{document.getElementById('telaAuth').classList.remove('hidden');document.getElementById('appPrincipal').classList.add('hidden');}
+if(session&&session.user){usuarioAtual=session.user;await entrarNoApp();}
+else{document.getElementById('telaAuth').classList.remove('hidden');document.getElementById('appPrincipal').classList.add('hidden');}
+}catch(err){
+document.getElementById('telaAuth').classList.remove('hidden');
+document.getElementById('appPrincipal').classList.add('hidden');
+toast('Erro ao verificar sessão: '+(err.message||err));
+}finally{
+carregandoInicial=false;
+}
 });
-window.addEventListener('beforeunload',()=>{if(usuarioAtual&&!carregandoInicial)localStorage.setItem('cashflow_'+usuarioAtual.id,JSON.stringify(appData));});
+window.addEventListener('beforeunload',()=>{if(usuarioAtual&&!carregandoInicial&&!autenticadoEmAndamento)localStorage.setItem('cashflow_'+usuarioAtual.id,JSON.stringify(appData));});
 
 function alternarModoAuth(){modoCadastro=!modoCadastro;const sub=document.getElementById('authSubtitulo'),btn=document.getElementById('btnAuthAcao'),alt=document.getElementById('btnAuthAlternar');if(modoCadastro){sub.textContent="Crie a sua conta informando um nome e palavra-passe";btn.textContent="Cadastrar Conta";alt.innerHTML="Já tem uma conta? <b>Fazer Login</b>";}else{sub.textContent="Digite o seu nome de login e palavra-passe";btn.textContent="Entrar na Conta";alt.innerHTML="Não tem conta? <b>Criar Conta com Nome</b>";}}
 
-async function executarAutenticacao(){if(autenticadoEmAndamento)return;const nomeUsuario=document.getElementById('authUsuario').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,''),password=document.getElementById('authPassword').value.trim();if(!nomeUsuario||!password){toast('Preencha os campos');return;}autenticadoEmAndamento=true;const btn=document.getElementById('btnAuthAcao'),textoOriginal=btn.textContent;btn.textContent=modoCadastro?"Cadastrando...":"Entrando...";btn.disabled=true;const emailFicticio=`${nomeUsuario}@cashflow.local`;try{if(modoCadastro){const{data,error}=await dbSupabase.auth.signUp({email:emailFicticio,password});if(error)toast('Erro: '+error.message);else{toast('Conta criada!');if(data.user){usuarioAtual=data.user;await entrarNoApp();}}}else{const{data,error}=await dbSupabase.auth.signInWithPassword({email:emailFicticio,password});if(error)toast('Erro no login');else{usuarioAtual=data.user;await entrarNoApp();}}}finally{autenticadoEmAndamento=false;btn.textContent=textoOriginal;btn.disabled=false;}}
+async function executarAutenticacao(){
+if(autenticadoEmAndamento)return;
+const nomeUsuario=document.getElementById('authUsuario').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+const password=document.getElementById('authPassword').value;
+if(!nomeUsuario||!password){toast('Preencha o nome de usuário e a senha.');return;}
+if(modoCadastro&&password.length<6){toast('A senha deve ter pelo menos 6 caracteres.');return;}
+
+autenticadoEmAndamento=true;
+carregandoInicial=true;
+const btn=document.getElementById('btnAuthAcao'),textoOriginal=btn.textContent;
+btn.textContent=modoCadastro?"Cadastrando...":"Entrando...";
+btn.disabled=true;
+const emailFicticio=`${nomeUsuario}@cashflow.local`;
+
+try{
+if(modoCadastro){
+const{data,error}=await dbSupabase.auth.signUp({email:emailFicticio,password});
+if(error){toast('Erro ao cadastrar: '+error.message);return;}
+if(!data.session){toast('Conta criada! Desative "Confirm email" no Supabase para login direto.');return;}
+usuarioAtual=data.user;
+toast('Conta criada com sucesso!');
+await entrarNoApp();
+}else{
+const{data,error}=await dbSupabase.auth.signInWithPassword({email:emailFicticio,password});
+if(error){toast('Erro no login: '+error.message);return;}
+if(!data.user){toast('Usuário não encontrado na sessão.');return;}
+usuarioAtual=data.user;
+await entrarNoApp();
+}
+}catch(err){
+toast('Falha inesperada na conexão: '+(err.message||err));
+}finally{
+autenticadoEmAndamento=false;
+carregandoInicial=false;
+btn.textContent=textoOriginal;
+btn.disabled=false;
+}
+}
 
 async function fazerLogout(){if(timerSalvarNuvem){clearTimeout(timerSalvarNuvem);timerSalvarNuvem=null;}if(timerAutoSync24h){clearInterval(timerAutoSync24h);timerAutoSync24h=null;}if(usuarioAtual&&!carregandoInicial)await salvarNaNuvemAgora(usuarioAtual.id,JSON.parse(JSON.stringify(appData)));usuarioAtual=null;appData=JSON.parse(JSON.stringify(dadosPadrao));document.getElementById('authPassword').value='';document.getElementById('btnAdminPainel').classList.add('hidden');document.getElementById('appPrincipal').classList.add('hidden');document.getElementById('telaAuth').classList.remove('hidden');toast('Sessão terminada!');dbSupabase.auth.signOut().catch(()=>{});}
 
@@ -240,7 +287,25 @@ renderizarCarteiraMultiAtivos();
 renderizarAlocacaoERebalanceamento();
 }
 
-async function entrarNoApp(){carregandoInicial=true;document.getElementById('telaAuth').classList.add('hidden');document.getElementById('appPrincipal').classList.remove('hidden');document.getElementById('buscaGlobal').value='';document.getElementById('filtroPago').value='todos';const cacheLocal=localStorage.getItem('cashflow_'+usuarioAtual.id);if(cacheLocal){try{appData=Object.assign(JSON.parse(JSON.stringify(dadosPadrao)),JSON.parse(cacheLocal));preencherCamposInterface();renderizarTudo(true);}catch(e){}}await Promise.all([verificarAdmin(),carregarDoSupabase()]);carregandoInicial=false;preencherCamposInterface();renderizarTudo(true);iniciarMonitoramento24h();}
+async function entrarNoApp(){
+carregandoInicial=true;
+try{
+document.getElementById('telaAuth').classList.add('hidden');
+document.getElementById('appPrincipal').classList.remove('hidden');
+document.getElementById('buscaGlobal').value='';
+document.getElementById('filtroPago').value='todos';
+const cacheLocal=localStorage.getItem('cashflow_'+usuarioAtual.id);
+if(cacheLocal){
+try{appData=Object.assign(JSON.parse(JSON.stringify(dadosPadrao)),JSON.parse(cacheLocal));preencherCamposInterface();renderizarTudo(true);}catch(e){}
+}
+await Promise.all([verificarAdmin(),carregarDoSupabase()]);
+preencherCamposInterface();
+renderizarTudo(true);
+iniciarMonitoramento24h();
+}finally{
+carregandoInicial=false;
+}
+}
 
 async function verificarAdmin(){if(!usuarioAtual)return;try{const{data}=await dbSupabase.from('perfis').select('is_admin').eq('id',usuarioAtual.id).maybeSingle();document.getElementById('btnAdminPainel').classList.toggle('hidden',!(data&&data.is_admin===true));}catch(e){document.getElementById('btnAdminPainel').classList.add('hidden');}}
 function abrirModalAdmin(){document.getElementById('modalAdmin').classList.remove('hidden');}
